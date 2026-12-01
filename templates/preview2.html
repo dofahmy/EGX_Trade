@@ -189,7 +189,9 @@ const DT=s=>s?AR(s.slice(8,10)+'\u200F/\u200F'+s.slice(5,7)+'\u200F/\u200F'+s.sl
  const L=C[C.length-1], T=tone(L.mb);
  let tr=''; if(C.length>=2){const a=C[C.length-2].mb,b=L.mb; tr=b-a>=5?' مع تزايد الشراء':a-b>=5?' مع تزايد البيع':'';}
  const hv=document.getElementById('hv'); hv.className='hv '+T[1];
- hv.textContent='حتى الساعة '+L.t+': يغلب على السوق الطابع '+T[0]+tr+'، والأسهم المرتفعة '+A(L.up)+' مقابل '+A(L.dn)+' متراجعة.';
+ if(L.up>L.dn&&L.mb<=45){hv.className='hv v-s';hv.textContent='حتى الساعة '+L.t+': الأسهم المرتفعة أكثر ('+A(L.up)+' مقابل '+A(L.dn)+')، لكن البيع يغلب على قيمة التداول ('+A(L.mb)+'٪ شراء فقط)، أي أن الارتفاع الحالي تصريف.';}
+ else if(L.dn>L.up&&L.mb>=55){hv.className='hv v-b';hv.textContent='حتى الساعة '+L.t+': الأسهم المتراجعة أكثر ('+A(L.dn)+' مقابل '+A(L.up)+')، لكن الشراء يغلب على قيمة التداول ('+A(L.mb)+'٪ شراء)، أي أن الانخفاض الحالي تجميع.';}
+ else hv.textContent='حتى الساعة '+L.t+': يغلب على السوق الطابع '+T[0]+tr+'، والأسهم المرتفعة '+A(L.up)+' مقابل '+A(L.dn)+' متراجعة.';
  document.getElementById('hseq').textContent='نسبة الشراء في كل ساعة: '+C.map(c=>A(c.mb)+'٪').join(' ← ');
  const dot=h=>'<i class="d '+(h==null?'de':h>=60?'dg':h<=40?'dr':'dn')+'"></i>';
  const lastv=a=>{for(let i=a.length-1;i>=0;i--) if(a[i]!=null) return [a[i],i]; return [null,-1];};

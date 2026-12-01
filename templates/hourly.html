@@ -75,7 +75,10 @@ const L=C[C.length-1], T=tone(L.mb);
 let trend='';
 if(C.length>=2){const a=C[C.length-2].mb,b=L.mb; trend=b-a>=5?' مع تزايد الشراء':a-b>=5?' مع تزايد البيع':'';}
 const v=document.getElementById('verdict'); v.className='verdict '+T[2];
-v.innerHTML='حتى الساعة '+L.t+': يغلب على السوق الطابع '+T[0]+trend+'، والأسهم المرتفعة '+AR(L.up)+' مقابل '+AR(L.dn)+' متراجعة.'
+let head='حتى الساعة '+L.t+': يغلب على السوق الطابع '+T[0]+trend+'، والأسهم المرتفعة '+AR(L.up)+' مقابل '+AR(L.dn)+' متراجعة.';
+if(L.up>L.dn&&L.mb<=45){v.className='verdict v-s';head='حتى الساعة '+L.t+': الأسهم المرتفعة أكثر ('+AR(L.up)+' مقابل '+AR(L.dn)+')، لكن البيع يغلب على قيمة التداول ('+AR(L.mb)+'٪ شراء فقط)، أي أن الارتفاع الحالي تصريف.';}
+else if(L.dn>L.up&&L.mb>=55){v.className='verdict v-b';head='حتى الساعة '+L.t+': الأسهم المتراجعة أكثر ('+AR(L.dn)+' مقابل '+AR(L.up)+')، لكن الشراء يغلب على قيمة التداول ('+AR(L.mb)+'٪ شراء)، أي أن الانخفاض الحالي تجميع.';}
+v.innerHTML=head
  +'<span class="seq">نسبة الشراء في كل ساعة: '+C.map(c=>AR(c.mb)+'٪').join(' ← ')+'</span>';
 // الساعات
 document.getElementById('hrs').innerHTML=C.map((c,i)=>{
