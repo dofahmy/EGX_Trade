@@ -8,6 +8,7 @@
   ومقارنة بنفس التوقيت في الجلسة اللي قبلها.
 - نصيب الشراء = نصيب الصفقات اللي اتنفذت بسعر أعلى من الصفقة اللي قبلها في نفس السهم، من قيمة التداول.
 """
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -163,7 +164,25 @@ def compute(root, date):
             mx.append(dict(s=sym, val=round(float(tot[sym]) / 1e6, 1), h=hs,
                            chg=None if not pc else round((float(lastp[sym]) / pc - 1) * 100, 1)))
     r = dict(date=str(date), last=last_min, cps=out, mx=mx, prev=(prev_day or {}).get('date'))
-    (folder(root) / f'{date}.json').write_text(json.dumps(r, ensure_ascii=False), encoding='utf-8')
+    # لقطة لكل رفع: عدد القايمتين زي ما ظهروا وقتها (عشان لو رفع بعده غيّر الأرقام نفضل عارفين اللي ظهر)
+    jp = folder(root) / f'{date}.json'
+    snaps = []
+    if jp.exists():
+        try:
+            snaps = json.loads(jp.read_text(encoding='utf-8')).get('snaps', [])
+        except Exception:
+            snaps = []
+    if out:
+        kb, ks = lists(r)
+        try:
+            from zoneinfo import ZoneInfo
+            at = dt.datetime.now(ZoneInfo('Africa/Cairo')).strftime('%H:%M')
+        except Exception:
+            at = ''
+        snaps.append(dict(at=at, t=out[-1]['t'], nb=len(kb), ns=len(ks),
+                          kb=[x for x, _ in kb[:5]], ks=[x for x, _ in ks[:5]]))
+    r['snaps'] = snaps[-30:]
+    jp.write_text(json.dumps(r, ensure_ascii=False), encoding='utf-8')
     return r
 
 
@@ -253,6 +272,9 @@ def lists(r):
     return kb, ks
 
 
+NEW_DAYS = 90    # السهم يعتبر «جديد» لو ماظهرش في نفس القائمة خلال ٩٠ يوم قبلها
+
+
 def days_report(root):
     out = []
     for d in dates(root):
@@ -261,7 +283,28 @@ def days_report(root):
             continue
         kb, ks = lists(r)
         C = r['cps']
-        out.append(dict(d=d, t=C[-1]['t'], full=C[-1]['b'] >= 870, nb=len(kb), ns=len(ks),
+        sn = [x for x in r.get('snaps', []) if x.get('t') == C[-1]['t']]
+        mb_ = min([x['nb'] for x in sn] + [len(kb)])
+        ms_ = min([x['ns'] for x in sn] + [len(ks)])
+        out.append(dict(d=d, t=C[-1]['t'], full=C[-1]['b'] >= 870, nb=len(kb), ns=len(ks), snb=mb_, sns=ms_,
+                        snaps=sn,
                         kb=[s for s, _ in kb[:5]], ks=[s for s, _ in ks[:5]],
-                        mb=[c['mb'] for c in C], up=C[-1]['up'], dn=C[-1]['dn'], n=len(r.get('mx') or [])))
+                        mb=[c['mb'] for c in C], up=C[-1]['up'], dn=C[-1]['dn'], n=len(r.get('mx') or []),
+                        _kb=[x for x, _ in kb], _ks=[x for x, _ in ks]))
+    # أول ظهور للسهم في القائمة من ٩٠ يوم: بنمشي من الأقدم للأحدث
+    seen = {'b': {}, 's': {}}
+    first = dt.date.fromisoformat(out[-1]['d']) if out else None
+    for row in reversed(out):
+        day = dt.date.fromisoformat(row['d'])
+        ok = first is not None and (day - first).days >= NEW_DAYS
+        row['hist'] = ok
+        for key, side in (('_kb', 'b'), ('_ks', 's')):
+            new = []
+            for sym in row[key]:
+                last = seen[side].get(sym)
+                if ok and (last is None or (day - last).days > NEW_DAYS):
+                    new.append(dict(s=sym, last=None if last is None else last.isoformat()))
+                seen[side][sym] = day
+            row['new_' + side] = new
+        del row['_kb'], row['_ks']
     return out
