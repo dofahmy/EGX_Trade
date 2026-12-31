@@ -285,9 +285,16 @@ def preview_page():
     return swing5_page(preview=True)
 
 
+@app.route('/signals')
+@auth
+def signals_old_page():
+    """جدول الإشارات الإيجابية القديم (كان على الصفحة الرئيسية)."""
+    return swing5_page(old=True)
+
+
 @app.route('/swing5')
 @auth
-def swing5_page(preview=False):
+def swing5_page(preview=False, old=False):
     """تريدة ٥ أيام: دايفرجنس إيجابي على CCI ٤٠ (ohlc4)."""
     try:
         rows = swing5.signals(STORES['egx'])
@@ -325,7 +332,14 @@ def swing5_page(preview=False):
             hr = hourly.load(STORES['egx'].root, ds_[0]) if ds_ else None
         except Exception:
             app.logger.exception('hourly card')
-        return render_template('preview2.html', h30=h30, hr=hr, rows=rows, last=last, bm=bm)
+        if old:   # جدول الإشارات القديم، على /signals
+            return render_template('signals_old.html', h30=h30, hr=hr, rows=rows, last=last, bm=bm)
+        try:
+            hd = hourly.days_report(STORES['egx'].root)
+        except Exception:
+            app.logger.exception('hourly days')
+            hd = []
+        return render_template('preview2.html', h30=h30, hr=hr, hd=hd, last=last)
     # الصفحة الأساسية بقت بنفس شكل المعاينة (فيها قراءة بداية الجلسة)
     return render_template('preview.html', h30=h30, rows=rows, last=last, bm=bm)
 
