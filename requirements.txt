@@ -5,4 +5,5 @@ openpyxl>=3.1
 databento>=0.40
 websocket-client>=1.6
 tzdata
-tvdatafeed @ git+https://github.com/rongardF/tvdatafeed.git
+requests>=2.31
+tvdatafeed @ git+https://github.com/latentedge/tvdatafeed.git
