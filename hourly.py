@@ -293,10 +293,11 @@ def days_report(root):
                         _kb=[x for x, _ in kb], _ks=[x for x, _ in ks]))
     # أول ظهور للسهم في القائمة من ٩٠ يوم: بنمشي من الأقدم للأحدث
     seen = {'b': {}, 's': {}}
-    first = dt.date.fromisoformat(out[-1]['d']) if out else None
+    alld = sorted(dt.date.fromisoformat(r['d']) for r in out)
     for row in reversed(out):
         day = dt.date.fromisoformat(row['d'])
-        ok = first is not None and (day - first).days >= NEW_DAYS
+        # لازم يكون فيه داتا كفاية في الـ٩٠ يوم اللي قبله (٤٠ جلسة على الأقل)، وإلا مانقولش «جديد»
+        ok = sum(1 for x in alld if 0 < (day - x).days <= NEW_DAYS) >= 40
         row['hist'] = ok
         for key, side in (('_kb', 'b'), ('_ks', 's')):
             new = []
